@@ -165,7 +165,11 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
                 TFMGBlockEntities.CHEMICAL_VAT.get(),
-                (be, context) -> be.getNewItemCapability()
+                (be, context) -> {
+                    VatBlockEntity controller = be.getControllerBE();
+                    return controller == null ? null
+                            : VatInventory.createAutomationInventory(controller.inputInventory, controller.outputInventory);
+                }
         );
         event.registerBlockEntity(
                 TFMGCapabilities.PressureStorage.BLOCK,

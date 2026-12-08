@@ -11,6 +11,8 @@ import com.drmangotea.tfmg.registry.TFMGBlockEntities;
 import com.simibubi.create.api.packager.unpacking.UnpackingHandler;
 import com.simibubi.create.foundation.item.SmartInventory;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
 
 import java.util.Arrays;
 import java.util.List;
@@ -23,6 +25,32 @@ public class VatInventory extends SmartInventory {
     public VatInventory(int slots, VatBlockEntity be) {
         super(slots, be, 64, true);
         this.owner = be;
+    }
+
+    /** Automation sees write-only input ports and extract-only output slots. */
+    public static IItemHandlerModifiable createAutomationInventory(VatInventory input, VatInventory output) {
+        int inputSlots = input.getSlots();
+        return new CombinedInvWrapper(input, output) {
+            @Override
+            public ItemStack getStackInSlot(int slot) {
+                return slot < inputSlots ? ItemStack.EMPTY : super.getStackInSlot(slot);
+            }
+
+            @Override
+            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                return slot < inputSlots ? super.insertItem(slot, stack, simulate) : stack;
+            }
+
+            @Override
+            public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                return slot < inputSlots ? ItemStack.EMPTY : super.extractItem(slot, amount, simulate);
+            }
+
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                return slot < inputSlots && super.isItemValid(slot, stack);
+            }
+        };
     }
 
     public static void registerUnpacking() {

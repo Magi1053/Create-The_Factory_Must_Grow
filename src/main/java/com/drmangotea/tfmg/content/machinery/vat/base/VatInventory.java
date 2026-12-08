@@ -7,8 +7,13 @@
 
 package com.drmangotea.tfmg.content.machinery.vat.base;
 
+import com.drmangotea.tfmg.registry.TFMGBlockEntities;
+import com.simibubi.create.api.packager.unpacking.UnpackingHandler;
 import com.simibubi.create.foundation.item.SmartInventory;
 import net.minecraft.world.item.ItemStack;
+
+import java.util.Arrays;
+import java.util.List;
 
 
 public class VatInventory extends SmartInventory {
@@ -18,6 +23,17 @@ public class VatInventory extends SmartInventory {
     public VatInventory(int slots, VatBlockEntity be) {
         super(slots, be, 64, true);
         this.owner = be;
+    }
+
+    public static void registerUnpacking() {
+        UnpackingHandler handler = (level, pos, state, side, items, orderContext, simulate) -> {
+            if (!(level.getBlockEntity(pos) instanceof VatBlockEntity vat))
+                return false;
+            VatBlockEntity controller = vat.getControllerBE();
+            return controller != null && controller.inputInventory.unpack(items, simulate);
+        };
+        TFMGBlockEntities.CHEMICAL_VAT.get().getValidBlocks()
+                .forEach(block -> UnpackingHandler.REGISTRY.register(block, handler));
     }
 
 
@@ -60,5 +76,35 @@ public class VatInventory extends SmartInventory {
         super.setStackInSlot(slot, stack);
         if (!ItemStack.matches(previous, stack))
             owner.notifyItemContentsChanged();
+    }
+
+    /** Plan the whole package against input slots before changing the vat. */
+    private boolean unpack(List<ItemStack> items, boolean simulate) {
+        ItemStack[] contents = new ItemStack[getSlots()];
+        Arrays.setAll(contents, slot -> getStackInSlot(slot).copy());
+        for (ItemStack item : items) {
+            int target = -1;
+            for (int slot = 0; slot < contents.length; slot++) {
+                if (ItemStack.isSameItemSameComponents(contents[slot], item)) {
+                    target = slot;
+                    break;
+                }
+                if (target == -1 && contents[slot].isEmpty())
+                    target = slot;
+            }
+            if (target == -1 || !isItemValid(target, item))
+                return false;
+            int count = contents[target].getCount();
+            if (item.getCount() > Math.min(getSlotLimit(target), item.getMaxStackSize()) - count)
+                return false;
+            contents[target] = item.copyWithCount(count + item.getCount());
+        }
+        if (!simulate) {
+            for (int slot = 0; slot < contents.length; slot++) {
+                if (!ItemStack.matches(getStackInSlot(slot), contents[slot]))
+                    setStackInSlot(slot, contents[slot]);
+            }
+        }
+        return true;
     }
 }

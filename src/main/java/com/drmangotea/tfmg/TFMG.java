@@ -12,6 +12,7 @@ import com.drmangotea.tfmg.base.fluid.TFMGFluidInteractions;
 import com.drmangotea.tfmg.config.TFMGConfigs;
 import com.drmangotea.tfmg.content.decoration.pipes.TFMGPipes;
 import com.drmangotea.tfmg.content.electricity.base.ElectricNetworkManager;
+import com.drmangotea.tfmg.content.machinery.vat.base.VatInventory;
 import com.drmangotea.tfmg.base.fire.TFMGColoredFires;
 import com.drmangotea.tfmg.content.world.LevelDataHandler;
 import com.drmangotea.tfmg.datagen.TFMGDatagen;
@@ -121,6 +122,7 @@ public class TFMG {
     public static void commonSetup(final FMLCommonSetupEvent event) {
         TFMGFluidInteractions.registerFluidInteractions();
         event.enqueueWork(TFMGBoilerHeaters::registerDefaults);
+        event.enqueueWork(VatInventory::registerUnpacking);
     }
 
     public static void onRegister(final RegisterEvent event) {
